@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pixel</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    min-height: 100vh; overflow: hidden;
+    background: radial-gradient(ellipse at center, #06122b 0%, #01040c 70%);
+    color: #cfe6ff; font-family: "Segoe UI", Tahoma, sans-serif;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+  canvas#stars { position: fixed; inset: 0; z-index: 0; }
+
+  .stage { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 28px; width: min(640px, 92vw); }
+
+  .orb-wrap { position: relative; width: 260px; height: 260px; display: grid; place-items: center; }
+  .ring {
+    position: absolute; inset: 0; border-radius: 50%;
+    border: 1px solid rgba(80,170,255,.35);
+    animation: spin 14s linear infinite;
+  }
+  .ring.r2 { inset: -22px; border-style: dashed; border-color: rgba(80,170,255,.18); animation-duration: 22s; animation-direction: reverse; }
+  .ring.r3 { inset: -44px; border-color: rgba(80,170,255,.08); animation-duration: 40s; }
+  .orb {
+    width: 170px; height: 170px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #e6f6ff 0%, #6cc4ff 18%, #1a73ff 45%, #0a2a8a 75%, #04123d 100%);
+    box-shadow: 0 0 40px 10px rgba(40,140,255,.55), inset 0 0 40px rgba(255,255,255,.25);
+    transition: transform .08s ease-out;
+    animation: breathe 4s ease-in-out infinite;
+  }
+  .orb.thinking { animation: breathe 0.9s ease-in-out infinite; filter: hue-rotate(40deg); }
+  @keyframes breathe { 50% { box-shadow: 0 0 60px 18px rgba(40,140,255,.75), inset 0 0 40px rgba(255,255,255,.3); } }
+  .orb-wrap::before { content: ''; position: absolute; inset: -90px; border-radius: 50%; background: radial-gradient(circle, rgba(30,110,255,.35) 0%, rgba(30,110,255,.12) 40%, transparent 70%); animation: glow 4s ease-in-out infinite; }
+  @keyframes glow { 50% { opacity: .6; transform: scale(1.08); } }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .name { letter-spacing: 12px; font-size: 22px; font-weight: 300; color: #8fd0ff; text-shadow: 0 0 12px #2a8cff; }
+  .status { font-size: 13px; color: #5d86b8; height: 16px; }
+
+  .log { width: 100%; max-height: 180px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; font-size: 15px; }
+  .msg { padding: 8px 14px; border-radius: 14px; max-width: 85%; line-height: 1.5; unicode-bidi: plaintext; }
+  .msg.you { align-self: flex-end; background: rgba(40,110,255,.18); border: 1px solid rgba(80,160,255,.3); }
+  .msg.pixel { align-self: flex-start; background: rgba(255,255,255,.04); border: 1px solid rgba(120,190,255,.15); }
+  .msg.err { color: #ff8a8a; border-color: rgba(255,100,100,.3); }
+
+  form { display: flex; gap: 10px; width: 100%; }
+  input {
+    flex: 1; padding: 14px 18px; border-radius: 30px; font-size: 16px; color: #e6f2ff;
+    background: rgba(10,30,70,.6); border: 1px solid rgba(80,160,255,.35); outline: none; unicode-bidi: plaintext;
+  }
+  input:focus { border-color: #4aa8ff; box-shadow: 0 0 14px rgba(60,150,255,.4); }
+  button {
+    width: 50px; height: 50px; border-radius: 50%; border: 1px solid rgba(80,160,255,.45);
+    background: rgba(20,70,160,.5); color: #bfe2ff; font-size: 20px; cursor: pointer;
+  }
+  button:hover { background: rgba(40,110,230,.6); }
+  button.listening { background: #e0354b; border-color: #ff7a8a; }
+</style>
+</head>
+<body>
+<canvas id="stars"></canvas>
+
+<div class="stage">
+  <div class="orb-wrap">
+    <div class="ring r3"></div><div class="ring r2"></div><div class="ring"></div>
+    <div class="orb" id="orb"></div>
+  </div>
+  <div class="name">PIXEL</div>
+  <div class="status" id="status">Online</div>
+  <div class="log" id="log"></div>
+  <form id="form">
+    <button type="button" id="mic" title="Talk">🎤</button>
+    <input id="text" placeholder="Talk to Pixel..." autocomplete="off">
+    <button type="submit" title="Send">➤</button>
+  </form>
+</div>
+
+<script>
+const orb = document.getElementById('orb');
+const log = document.getElementById('log');
+const statusEl = document.getElementById('status');
+const input = document.getElementById('text');
+
+// ---------- starfield background
+const cv = document.getElementById('stars'), cx = cv.getContext('2d');
+let stars = [];
+function resize() {
+  cv.width = innerWidth; cv.height = innerHeight;
+  stars = Array.from({length: 160}, () => ({x: Math.random()*cv.width, y: Math.random()*cv.height, r: Math.random()*1.3, s: Math.random()*0.3+0.05}));
+}
+function drawStars() {
+  cx.clearRect(0,0,cv.width,cv.height);
+  for (const s of stars) {
+    s.y -= s.s; if (s.y < 0) s.y = cv.height;
+    cx.fillStyle = `rgba(150,200,255,${0.3 + s.r/2})`;
+    cx.beginPath(); cx.arc(s.x, s.y, s.r, 0, Math.PI*2); cx.fill();
+  }
+  requestAnimationFrame(drawStars);
+}
+addEventListener('resize', resize); resize(); drawStars();
+
+// ---------- chat
+function add(text, who) {
+  const d = document.createElement('div');
+  d.className = 'msg ' + who; d.textContent = text;
+  log.appendChild(d); log.scrollTop = log.scrollHeight;
+}
+
+async function send(text) {
+  if (!text.trim()) return;
+  add(text, 'you'); input.value = '';
+  orb.classList.add('thinking'); statusEl.textContent = 'Thinking...';
+  try {
+    const r = await fetch('/api/chat', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({text})});
+    const data = await r.json();
+    if (data.error) { add(data.error, 'pixel err'); return; }
+    add(data.reply, 'pixel');
+    if (data.audio) play(data.audio);
+  } catch (e) {
+    add('Cannot reach Pixel server.', 'pixel err');
+  } finally {
+    orb.classList.remove('thinking'); statusEl.textContent = 'Online';
+  }
+}
+
+document.getElementById('form').onsubmit = e => { e.preventDefault(); send(input.value); };
+
+// ---------- voice playback: the orb pulses with the sound
+let actx, analyser;
+function play(url) {
+  const audio = new Audio(url);
+  actx = actx || new AudioContext();
+  analyser = analyser || Object.assign(actx.createAnalyser(), {fftSize: 256});
+  const src = actx.createMediaElementSource(audio);
+  src.connect(analyser); analyser.connect(actx.destination);
+  const data = new Uint8Array(analyser.frequencyBinCount);
+  statusEl.textContent = 'Speaking...';
+  let on = true;
+  (function pulse() {
+    if (!on) { orb.style.transform = ''; return; }
+    analyser.getByteFrequencyData(data);
+    const level = data.reduce((a, b) => a + b, 0) / data.length / 255;
+    orb.style.transform = `scale(${1 + level * 0.6})`;
+    requestAnimationFrame(pulse);
+  })();
+  audio.onended = () => { on = false; statusEl.textContent = 'Online'; };
+  actx.resume(); audio.play();
+}
+
+// ---------- microphone (works in Chrome / Edge)
+const mic = document.getElementById('mic');
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+if (SR) {
+  const rec = new SR();
+  rec.interimResults = false;
+  mic.onclick = () => {
+    rec.lang = /[؀-ۿ]/.test(input.value) ? 'ar-IQ' : (localStorage.lang || 'en-US');
+    rec.start(); mic.classList.add('listening'); statusEl.textContent = 'Listening...';
+  };
+  mic.oncontextmenu = e => { // right-click the mic to switch language
+    e.preventDefault();
+    localStorage.lang = localStorage.lang === 'ar-IQ' ? 'en-US' : 'ar-IQ';
+    statusEl.textContent = 'Mic language: ' + localStorage.lang;
+  };
+  rec.onresult = e => send(e.results[0][0].transcript);
+  rec.onend = () => { mic.classList.remove('listening'); if (statusEl.textContent === 'Listening...') statusEl.textContent = 'Online'; };
+} else {
+  mic.style.display = 'none';
+}
+
+// ---------- greeting from memory ("Hi Ahmed")
+fetch('/api/memory').then(r => r.json()).then(m => {
+  add(m.name ? `Hi ${m.name}, welcome back!` : "Hi! I'm Pixel. What's your name?", 'pixel');
+});
+</script>
+</body>
+</html>

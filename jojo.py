@@ -1,12 +1,12 @@
 """
-Pixel - a personal offline AI assistant.
+Jojo - a personal offline AI assistant.
 
   Brain  : Ollama running a local model (default: qwen3) -> free, no internet
   Voice  : edge-tts with a voice chosen BY NAME (Aria), not "the first in the list"
   Memory : memory.json -> facts about you, injected into every conversation
   Face   : static/index.html -> a glowing blue orb
 
-Run:  python pixel.py   then open http://localhost:5000
+Run:  python jojo.py   then open http://localhost:5000
 """
 
 import asyncio
@@ -73,7 +73,7 @@ def learn_from(text: str) -> None:
 def system_prompt() -> str:
     mem = load_memory()
     lines = [
-        "You are Pixel, a friendly personal AI assistant with a warm female voice.",
+        "You are Jojo (جوجو in Arabic), a friendly personal AI assistant with a warm female voice.",
         "Keep answers short (1-3 sentences) because they are spoken aloud.",
         "Reply in the same language the user writes in (Arabic or English).",
         "Do not use markdown, emojis or lists - plain speech only.",
@@ -167,5 +167,5 @@ def chat():
 
 
 if __name__ == "__main__":
-    print("Pixel is awake ->  http://localhost:5000")
+    print("Jojo is awake ->  http://localhost:5000")
     app.run(host="127.0.0.1", port=5000)

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pixel</title>
+<title>Jojo</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
@@ -43,7 +43,7 @@
   .log { width: 100%; max-height: 180px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; font-size: 15px; }
   .msg { padding: 8px 14px; border-radius: 14px; max-width: 85%; line-height: 1.5; unicode-bidi: plaintext; }
   .msg.you { align-self: flex-end; background: rgba(40,110,255,.18); border: 1px solid rgba(80,160,255,.3); }
-  .msg.pixel { align-self: flex-start; background: rgba(255,255,255,.04); border: 1px solid rgba(120,190,255,.15); }
+  .msg.jojo { align-self: flex-start; background: rgba(255,255,255,.04); border: 1px solid rgba(120,190,255,.15); }
   .msg.err { color: #ff8a8a; border-color: rgba(255,100,100,.3); }
 
   form { display: flex; gap: 10px; width: 100%; }
@@ -68,12 +68,12 @@
     <div class="ring r3"></div><div class="ring r2"></div><div class="ring"></div>
     <div class="orb" id="orb"></div>
   </div>
-  <div class="name">PIXEL</div>
+  <div class="name">JOJO</div>
   <div class="status" id="status">Online</div>
   <div class="log" id="log"></div>
   <form id="form">
     <button type="button" id="mic" title="Talk">🎤</button>
-    <input id="text" placeholder="Talk to Pixel..." autocomplete="off">
+    <input id="text" placeholder="Talk to Jojo..." autocomplete="off">
     <button type="submit" title="Send">➤</button>
   </form>
 </div>
@@ -116,11 +116,11 @@ async function send(text) {
   try {
     const r = await fetch('/api/chat', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({text})});
     const data = await r.json();
-    if (data.error) { add(data.error, 'pixel err'); return; }
-    add(data.reply, 'pixel');
+    if (data.error) { add(data.error, 'jojo err'); return; }
+    add(data.reply, 'jojo');
     if (data.audio) play(data.audio);
   } catch (e) {
-    add('Cannot reach Pixel server.', 'pixel err');
+    add('Cannot reach Jojo server.', 'jojo err');
   } finally {
     orb.classList.remove('thinking'); statusEl.textContent = 'Online';
   }
@@ -173,7 +173,7 @@ if (SR) {
 
 // ---------- greeting from memory ("Hi Ahmed")
 fetch('/api/memory').then(r => r.json()).then(m => {
-  add(m.name ? `Hi ${m.name}, welcome back!` : "Hi! I'm Pixel. What's your name?", 'pixel');
+  add(m.name ? `Hi ${m.name}, welcome back!` : "Hi! I'm Jojo. What's your name?", 'jojo');
 });
 </script>
 </body>

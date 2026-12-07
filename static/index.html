@@ -114,13 +114,13 @@ async function send(text) {
   add(text, 'you'); input.value = '';
   orb.classList.add('thinking'); statusEl.textContent = 'Thinking...';
   try {
-    const r = await fetch('/api/chat', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({text})});
+    const r = await fetch('/api/chat', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({text}), signal: AbortSignal.timeout(180000)});
     const data = await r.json();
     if (data.error) { add(data.error, 'jojo err'); return; }
     add(data.reply, 'jojo');
     if (data.audio) play(data.audio);
   } catch (e) {
-    add('Cannot reach Jojo server.', 'jojo err');
+    add(e.name === 'TimeoutError' ? 'No answer after 3 minutes. Look at the black Jojo window for the reason.' : 'Cannot reach Jojo. Is the black start.bat window still open?', 'jojo err');
   } finally {
     orb.classList.remove('thinking'); statusEl.textContent = 'Online';
   }
